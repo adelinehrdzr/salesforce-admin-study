@@ -31,6 +31,10 @@
   <!-- FLASHCARDS TAB -->
   <section id="flashcards" class="tab-panel">
     <h1>Flashcards</h1>
+    <div class="fc-filter-row">
+      <label for="fc-category">Category:</label>
+      <select id="fc-category"></select>
+    </div>
     <p class="intro"><span id="fc-position">1</span> / <span id="fc-total"></span></p>
     <div class="flashcard" id="flashcard">
       <div class="flashcard-inner">
@@ -54,21 +58,31 @@
   <!-- QUIZ TAB -->
   <section id="quiz" class="tab-panel">
     <h1>Practice Quiz</h1>
-    <div id="quiz-intro">
-      <p class="intro">20 multiple-choice questions covering the full exam guide. Get instant feedback with explanations.</p>
-      <button id="quiz-start" class="btn btn-primary">Start Quiz</button>
+
+    <div id="quiz-setup">
+      <p class="intro">Every attempt pulls a fresh random set from a 70-question bank &mdash; pick Mixed for a full-exam simulation, or drill one domain at a time.</p>
+      <div id="category-grid" class="category-grid"></div>
     </div>
+
     <div id="quiz-active" class="hidden">
-      <p class="quiz-progress"><span id="quiz-position">1</span> / <span id="quiz-total"></span> &middot; Score: <span id="quiz-score">0</span></p>
+      <p class="quiz-progress"><span id="quiz-position">1</span> / <span id="quiz-total"></span> &middot; Score: <span id="quiz-score">0</span> &middot; XP: <span id="quiz-points">0</span></p>
+      <div id="quiz-category-badge" class="quiz-category-badge"></div>
       <h3 id="quiz-question"></h3>
       <div id="quiz-options" class="quiz-options"></div>
       <div id="quiz-feedback" class="quiz-feedback hidden"></div>
       <button id="quiz-next" class="btn btn-primary hidden">Next Question &rarr;</button>
     </div>
+
     <div id="quiz-results" class="hidden">
       <h2>Quiz Complete</h2>
+      <div id="mascot-card" class="mascot-card"></div>
       <p id="quiz-final-score" class="quiz-final-score"></p>
-      <button id="quiz-restart" class="btn btn-primary">Try Again</button>
+      <h3 class="breakdown-title">Score by Category</h3>
+      <div id="category-breakdown" class="category-breakdown"></div>
+      <div class="quiz-results-actions">
+        <button id="quiz-restart" class="btn btn-primary">Try Again</button>
+        <button id="quiz-change-category" class="btn btn-outline">Choose Different Category</button>
+      </div>
     </div>
   </section>
 
