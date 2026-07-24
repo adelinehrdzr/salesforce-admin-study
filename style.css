@@ -377,6 +377,41 @@ h1 {
   margin-bottom: 20px;
 }
 
+/* Match-type questions: term + dropdown rows */
+.match-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.match-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.match-term {
+  font-weight: 700;
+}
+
+.match-select {
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+}
+
+.match-select.correct { border-color: var(--correct); background: rgba(63, 185, 80, 0.12); }
+.match-select.incorrect { border-color: var(--incorrect); background: rgba(248, 81, 73, 0.12); }
+
 .quiz-option {
   text-align: left;
   background: var(--bg-alt);

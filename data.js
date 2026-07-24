@@ -409,5 +409,140 @@ const QUIZ = [
   { id: "q069", cat: "automation", q: "What is a common reason to use a Platform Event-Triggered Flow?", options: ["To react to real-time messages/events published across systems in an event-driven architecture", "To build a Page Layout", "To create a Custom Report Type", "To assign Field-Level Security"], answer: 0, explanation: "Platform Event-Triggered Flows listen for Platform Events, enabling event-driven automation, including integration with external systems." },
   { id: "q070", cat: "automation", q: "A validation rule and a before-save Record-Triggered Flow both apply to the same record save. Which runs first?", options: ["The before-save Flow always runs before validation rules", "Validation rules run first; if they pass, before-save flows/triggers run next, then the record saves", "They always run at exactly the same time", "Validation rules never apply to Flow-created records"], answer: 1, explanation: "In the simplified order of execution, system validation rules run first; only if they pass does the record proceed to before-save Flows/Apex triggers and then save." },
   { id: "q091", cat: "automation", q: "What is the purpose of a Fault Path in Flow Builder?", options: ["To define what the Flow should do if an element (like a data operation) fails, instead of crashing silently", "To schedule when the Flow runs", "To add a new screen component", "To assign a Permission Set"], answer: 0, explanation: "Fault Paths let a Flow gracefully handle errors from elements like Create/Update/Delete Records, e.g., by sending a notification or logging the failure, instead of failing with no explanation." },
-  { id: "q092", cat: "automation", q: "Which Flow element would an admin use to retrieve existing records from Salesforce to use later in the Flow's logic?", options: ["A Get Records element", "A Screen element", "A Decision element only", "A Loop element only"], answer: 0, explanation: "The Get Records element queries Salesforce for existing records matching specified criteria, making them available to use in later Flow elements like Decisions or Loops." }
+  { id: "q092", cat: "automation", q: "Which Flow element would an admin use to retrieve existing records from Salesforce to use later in the Flow's logic?", options: ["A Get Records element", "A Screen element", "A Decision element only", "A Loop element only"], answer: 0, explanation: "The Get Records element queries Salesforce for existing records matching specified criteria, making them available to use in later Flow elements like Decisions or Loops." },
+
+  // Match-type questions: one per domain, term -> definition via dropdown.
+  { id: "m01", cat: "config", type: "match", q: "Match each Configuration & Setup term to its definition.",
+    pairs: [
+      { term: "Org-Wide Default (OWD)", definitionId: "d1" },
+      { term: "Sharing Rule", definitionId: "d2" },
+      { term: "Permission Set", definitionId: "d3" },
+      { term: "Field-Level Security", definitionId: "d4" },
+      { term: "Full Sandbox", definitionId: "d5" },
+      { term: "Delegated Administration", definitionId: "d6" }
+    ],
+    definitions: [
+      { id: "d1", text: "The baseline level of record access before any sharing rules are applied." },
+      { id: "d2", text: "A rule that can only widen record access beyond the OWD, never restrict it further." },
+      { id: "d3", text: "Grants additional, purely additive access on top of a user's Profile." },
+      { id: "d4", text: "Always overrides Page Layout field visibility — a hidden field never shows on any layout." },
+      { id: "d5", text: "The sandbox type with a complete copy of production data and the longest refresh interval." },
+      { id: "d6", text: "Lets specific non-admin users manage a scoped set of users/roles without full admin rights." }
+    ],
+    explanation: "These six concepts come up constantly in both the exam and real day-to-day administration."
+  },
+  { id: "m02", cat: "objects", type: "match", q: "Match each Object Manager & Lightning App Builder term to its definition.",
+    pairs: [
+      { term: "Master-Detail Relationship", definitionId: "d1" },
+      { term: "Lookup Relationship", definitionId: "d2" },
+      { term: "Record Type", definitionId: "d3" },
+      { term: "Roll-Up Summary Field", definitionId: "d4" },
+      { term: "Compact Layout", definitionId: "d5" },
+      { term: "Schema Builder", definitionId: "d6" }
+    ],
+    definitions: [
+      { id: "d1", text: "The child inherits security from the parent, and it supports Roll-Up Summary fields." },
+      { id: "d2", text: "Loosely couples two objects with independent security and no cascade delete by default." },
+      { id: "d3", text: "Lets one object show different picklist values and Page Layouts for different business processes." },
+      { id: "d4", text: "Aggregates values from child records onto a parent; only works across Master-Detail relationships." },
+      { id: "d5", text: "Controls which fields appear in a record's highlights panel, on both desktop and mobile." },
+      { id: "d6", text: "A visual, drag-and-drop canvas for viewing and editing objects, fields, and relationships." }
+    ],
+    explanation: "Relationship type is one of the most heavily tested concepts on the real exam."
+  },
+  { id: "m03", cat: "sales", type: "match", q: "Match each Sales and Marketing term to its definition.",
+    pairs: [
+      { term: "Lead Conversion", definitionId: "d1" },
+      { term: "Opportunity Contact Role", definitionId: "d2" },
+      { term: "Campaign Influence", definitionId: "d3" },
+      { term: "Sales Path", definitionId: "d4" },
+      { term: "Price Book", definitionId: "d5" },
+      { term: "Collaborative Forecasting", definitionId: "d6" }
+    ],
+    definitions: [
+      { id: "d1", text: "Creates an Account and a Contact, and optionally an Opportunity." },
+      { id: "d2", text: "Captures a person's influence in the buying decision for one specific Opportunity." },
+      { id: "d3", text: "Attributes credit for Leads/Opportunities back to the campaigns that influenced them." },
+      { id: "d4", text: "Highlights key fields and best-practice guidance for the current stage of a record." },
+      { id: "d5", text: "Holds the list price (or a custom variant) for products added to an Opportunity." },
+      { id: "d6", text: "Rolls up Opportunity data into a forecast that sales managers can review and adjust." }
+    ],
+    explanation: "These terms cover the core of how Opportunities and Campaigns work together."
+  },
+  { id: "m04", cat: "service", type: "match", q: "Match each Service and Support term to its definition.",
+    pairs: [
+      { term: "Entitlement", definitionId: "d1" },
+      { term: "Omni-Channel", definitionId: "d2" },
+      { term: "Case Escalation Rule", definitionId: "d3" },
+      { term: "Knowledge Article", definitionId: "d4" },
+      { term: "Web-to-Case", definitionId: "d5" },
+      { term: "Milestone", definitionId: "d6" }
+    ],
+    definitions: [
+      { id: "d1", text: "Enforces SLAs, like guaranteed first-response or resolution times, on Cases." },
+      { id: "d2", text: "Routes any type of real-time work to the best available, capacity-appropriate agent." },
+      { id: "d3", text: "Automatically escalates a case that meets certain time or criteria conditions." },
+      { id: "d4", text: "Reusable content organized by Data Categories, so agents and customers can find it by topic." },
+      { id: "d5", text: "Creates a Case automatically from a public website form submission." },
+      { id: "d6", text: "A required step or deadline, like first response, tracked within an Entitlement." }
+    ],
+    explanation: "SLA enforcement (Entitlements/Milestones) and routing (Omni-Channel) are the two biggest Service Cloud themes on the exam."
+  },
+  { id: "m05", cat: "productivity", type: "match", q: "Match each Productivity and Collaboration term to its definition.",
+    pairs: [
+      { term: "Chatter Group", definitionId: "d1" },
+      { term: "Quick Action", definitionId: "d2" },
+      { term: "Enhanced Notes", definitionId: "d3" },
+      { term: "Kanban View", definitionId: "d4" },
+      { term: "Global Search", definitionId: "d5" },
+      { term: "Activity Timeline", definitionId: "d6" }
+    ],
+    definitions: [
+      { id: "d1", text: "Lets users collaborate and share updates around a shared topic or project." },
+      { id: "d2", text: "A button that can be Global (used anywhere) or Object-Specific (tied to one record type)." },
+      { id: "d3", text: "Lets a single note be created once and related to multiple records." },
+      { id: "d4", text: "A drag-and-drop board grouped by a picklist field, like Stage or Status." },
+      { id: "d5", text: "Scans across most searchable objects/fields a user has access to, ranked by relevance." },
+      { id: "d6", text: "Shows upcoming and past Tasks and Events tied to a record." }
+    ],
+    explanation: "This domain is the lightest-weighted (7%), but these six features still show up on the exam."
+  },
+  { id: "m06", cat: "data", type: "match", q: "Match each Data and Analytics Management term to its definition.",
+    pairs: [
+      { term: "Data Loader", definitionId: "d1" },
+      { term: "External ID Field", definitionId: "d2" },
+      { term: "Matrix Report", definitionId: "d3" },
+      { term: "Cross Filter", definitionId: "d4" },
+      { term: "Bucket Field", definitionId: "d5" },
+      { term: "Custom Report Type", definitionId: "d6" }
+    ],
+    definitions: [
+      { id: "d1", text: "Handles up to 5 million records and supports insert/update/upsert/delete/export." },
+      { id: "d2", text: "A field marked unique/external ID, used to match records during an Upsert operation." },
+      { id: "d3", text: "Groups report data by both rows and columns at the same time." },
+      { id: "d4", text: "Filters based on the presence or absence of related records, like Accounts without Opportunities." },
+      { id: "d5", text: "Groups field values into custom categories on the fly, without changing the underlying data." },
+      { id: "d6", text: "Exposes object relationships for reporting when no standard report type covers them." }
+    ],
+    explanation: "Knowing exactly when to reach for Data Loader vs. the Import Wizard, or which report format to use, is a recurring exam theme."
+  },
+  { id: "m07", cat: "automation", type: "match", q: "Match each Workflow/Process Automation term to its definition.",
+    pairs: [
+      { term: "Flow Builder", definitionId: "d1" },
+      { term: "Record-Triggered Flow", definitionId: "d2" },
+      { term: "Scheduled Flow", definitionId: "d3" },
+      { term: "Fault Path", definitionId: "d4" },
+      { term: "Approval Process", definitionId: "d5" },
+      { term: "Get Records Element", definitionId: "d6" }
+    ],
+    definitions: [
+      { id: "d1", text: "The current Salesforce-recommended tool for building new automation." },
+      { id: "d2", text: "Runs automatically when a record is created, updated, or deleted." },
+      { id: "d3", text: "Runs in bulk against a batch of records at a set time or frequency." },
+      { id: "d4", text: "Defines what a Flow should do if an element, like a data operation, fails." },
+      { id: "d5", text: "Built from one or more steps, each with its own entry criteria and assigned approver(s)." },
+      { id: "d6", text: "Retrieves existing Salesforce records for use later in a Flow's logic." }
+    ],
+    explanation: "Flow terminology is the single most heavily tested vocabulary on the current exam."
+  }
 ];

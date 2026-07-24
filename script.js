@@ -336,6 +336,11 @@ function renderQuizQuestion() {
   quizNextBtn.classList.add("hidden");
   quizOptions.innerHTML = "";
 
+  if (item.type === "match") {
+    renderMatchQuestion(item);
+    return;
+  }
+
   // Shuffle displayed option order each time so the correct answer isn't
   // predictably in the same position (the source data skews toward index 0).
   currentOptionOrder = shuffledIndices(item.options.length);
@@ -346,6 +351,54 @@ function renderQuizQuestion() {
     btn.addEventListener("click", () => selectAnswer(displayIdx, btn));
     quizOptions.appendChild(btn);
   });
+}
+
+function renderMatchQuestion(item) {
+  const shuffledDefs = shuffledIndices(item.definitions.length).map((i) => item.definitions[i]);
+
+  const list = document.createElement("div");
+  list.className = "match-list";
+  item.pairs.forEach((p, i) => {
+    const row = document.createElement("div");
+    row.className = "match-row";
+    row.innerHTML = `
+      <div class="match-term">${p.term}</div>
+      <select class="match-select" data-pair-index="${i}">
+        <option value="">Select a definition...</option>
+        ${shuffledDefs.map((d) => `<option value="${d.id}">${d.text}</option>`).join("")}
+      </select>
+    `;
+    list.appendChild(row);
+  });
+  quizOptions.appendChild(list);
+
+  const checkBtn = document.createElement("button");
+  checkBtn.className = "btn btn-primary";
+  checkBtn.textContent = "Check Answers";
+  checkBtn.addEventListener("click", () => {
+    if (quizAnswered) return;
+    const selects = quizOptions.querySelectorAll(".match-select");
+    let anyEmpty = false;
+    selects.forEach((sel) => { if (!sel.value) anyEmpty = true; });
+    if (anyEmpty) {
+      alert("Pick a definition for every term before checking.");
+      return;
+    }
+
+    quizAnswered = true;
+    let correctCount = 0;
+    selects.forEach((sel, i) => {
+      const isRight = sel.value === item.pairs[i].definitionId;
+      if (isRight) correctCount++;
+      sel.classList.add(isRight ? "correct" : "incorrect");
+      sel.disabled = true;
+    });
+    checkBtn.disabled = true;
+
+    const allCorrect = correctCount === item.pairs.length;
+    finishQuestion(item, allCorrect, `${item.explanation} (${correctCount}/${item.pairs.length} matched correctly.)`);
+  });
+  quizOptions.appendChild(checkBtn);
 }
 
 function selectAnswer(selectedIndex) {
@@ -362,6 +415,10 @@ function selectAnswer(selectedIndex) {
     else if (i === selectedIndex) btn.classList.add("incorrect");
   });
 
+  finishQuestion(item, correct, item.explanation);
+}
+
+function finishQuestion(item, correct, explanationText) {
   if (!categoryStats[item.cat]) categoryStats[item.cat] = { correct: 0, total: 0 };
   categoryStats[item.cat].total++;
 
@@ -389,7 +446,7 @@ function selectAnswer(selectedIndex) {
   quizScoreEl.textContent = quizScore;
   quizPointsEl.textContent = quizPoints;
 
-  quizFeedback.innerHTML = `${item.explanation}${bonusMsg}` + (leveledUp ? `<div class="level-up-flair">🎉 Level up! Now Lv. ${getLevelProgress().level} ${getLevelProgress().title}</div>` : "");
+  quizFeedback.innerHTML = `${explanationText}${bonusMsg}` + (leveledUp ? `<div class="level-up-flair">🎉 Level up! Now Lv. ${getLevelProgress().level} ${getLevelProgress().title}</div>` : "");
   quizFeedback.classList.remove("hidden");
   quizNextBtn.classList.remove("hidden");
   quizNextBtn.textContent = quizIndex === quizQuestions.length - 1 ? "See Results" : "Next Question →";
