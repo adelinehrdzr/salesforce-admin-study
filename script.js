@@ -3,30 +3,89 @@ const tabButtons = document.querySelectorAll(".tab-btn");
 const panels = document.querySelectorAll(".tab-panel");
 
 tabButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    tabButtons.forEach((b) => b.classList.remove("active"));
-    panels.forEach((p) => p.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById(btn.dataset.tab).classList.add("active");
-  });
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
+
+function switchTab(tab) {
+  tabButtons.forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  panels.forEach((p) => p.classList.toggle("active", p.id === tab));
+}
 
 function categoryName(id) {
   const c = CATEGORIES.find((c) => c.id === id);
   return c ? c.name : id;
 }
+function categoryObj(id) {
+  return CATEGORIES.find((c) => c.id === id);
+}
+
+// ----- Player bar & character -----
+const playerAvatarBtn = document.getElementById("player-avatar-btn");
+const playerLevelTitle = document.getElementById("player-level-title");
+const playerStreakEl = document.getElementById("player-streak");
+const playerXpFill = document.getElementById("player-xp-fill");
+const characterModal = document.getElementById("character-modal");
+const characterGrid = document.getElementById("character-grid");
+
+function renderPlayerBar() {
+  const prog = getLevelProgress();
+  const character = getCharacter();
+  playerAvatarBtn.innerHTML = character ? character.icon : `<span class="avatar-placeholder">?</span>`;
+  playerLevelTitle.textContent = `Lv. ${prog.level} ${prog.title}`;
+  playerStreakEl.textContent = player.streak;
+  playerXpFill.style.width = prog.pct + "%";
+}
+
+function buildCharacterGrid() {
+  characterGrid.innerHTML = "";
+  CHARACTERS.forEach((c) => {
+    const card = document.createElement("button");
+    card.className = "character-card" + (player.character === c.id ? " selected" : "");
+    card.innerHTML = `
+      <div class="character-icon">${c.icon}</div>
+      <div class="character-name">${c.name}</div>
+      <div class="character-role">${c.role}</div>
+      <div class="character-tagline">${c.tagline}</div>
+    `;
+    card.addEventListener("click", () => {
+      setCharacter(c.id);
+      characterModal.classList.add("hidden");
+      renderPlayerBar();
+    });
+    characterGrid.appendChild(card);
+  });
+}
+
+playerAvatarBtn.addEventListener("click", () => {
+  buildCharacterGrid();
+  characterModal.classList.remove("hidden");
+});
+
+function maybeShowCharacterModal() {
+  if (!player.character) {
+    buildCharacterGrid();
+    characterModal.classList.remove("hidden");
+  }
+}
 
 // ----- Notes accordion -----
 const notesList = document.getElementById("notes-list");
 NOTES.forEach((topic, i) => {
-  const cat = CATEGORIES.find((c) => c.id === topic.cat);
+  const cat = categoryObj(topic.cat);
   const item = document.createElement("div");
   item.className = "accordion-item";
 
   const header = document.createElement("button");
   header.className = "accordion-header";
-  header.innerHTML = `<span>${topic.title}</span><span class="weight">${cat.weight}% of exam</span>`;
-  header.addEventListener("click", () => item.classList.toggle("open"));
+  header.innerHTML = `<span>${cat.icon} ${topic.title}</span><span class="weight">${cat.weight}% of exam</span>`;
+  header.addEventListener("click", () => {
+    const wasOpen = item.classList.contains("open");
+    item.classList.toggle("open");
+    if (!wasOpen) {
+      markNoteRead(topic.cat);
+      renderPlayerBar();
+    }
+  });
 
   const body = document.createElement("div");
   body.className = "accordion-body";
@@ -55,6 +114,8 @@ const fcQuestion = document.getElementById("fc-question");
 const fcAnswer = document.getElementById("fc-answer");
 const fcPosition = document.getElementById("fc-position");
 const fcTotal = document.getElementById("fc-total");
+const fcStillLearningBtn = document.getElementById("fc-still-learning");
+const fcGotItBtn = document.getElementById("fc-got-it");
 
 const allOpt = document.createElement("option");
 allOpt.value = "all";
@@ -66,34 +127,54 @@ CATEGORIES.forEach((c) => {
   opt.textContent = c.name;
   fcCategorySelect.appendChild(opt);
 });
+const reviewOpt = document.createElement("option");
+reviewOpt.value = "review";
+reviewOpt.textContent = "⭐ Needs Review";
+fcCategorySelect.appendChild(reviewOpt);
 
 function setFcOrder(filterId) {
-  fcOrder = FLASHCARDS.map((_, i) => i).filter(
-    (i) => filterId === "all" || FLASHCARDS[i].cat === filterId
-  );
+  fcOrder = FLASHCARDS.map((_, i) => i).filter((i) => {
+    if (filterId === "all") return true;
+    if (filterId === "review") return !!player.flashcardsLearning[FLASHCARDS[i].id];
+    return FLASHCARDS[i].cat === filterId;
+  });
   fcIndex = 0;
   fcTotal.textContent = fcOrder.length;
   renderFlashcard();
 }
 
 function renderFlashcard() {
+  if (fcOrder.length === 0) {
+    fcQuestion.textContent = "Nothing here yet — mark a few cards as 'Still learning' first, or pick another category.";
+    fcAnswer.textContent = "";
+    fcPosition.textContent = 0;
+    return;
+  }
   const card = FLASHCARDS[fcOrder[fcIndex]];
   flashcardEl.classList.remove("flipped");
   fcQuestion.textContent = card.q;
   fcAnswer.textContent = card.a;
   fcPosition.textContent = fcIndex + 1;
+  fcStillLearningBtn.classList.toggle("active", !!player.flashcardsLearning[card.id]);
+  fcGotItBtn.classList.toggle("active", !player.flashcardsLearning[card.id]);
 }
 
 flashcardEl.addEventListener("click", () => {
+  if (fcOrder.length === 0) return;
   flashcardEl.classList.toggle("flipped");
+  const card = FLASHCARDS[fcOrder[fcIndex]];
+  const result = markFlashcardSeen(card.id);
+  if (result) renderPlayerBar();
 });
 
 document.getElementById("fc-next").addEventListener("click", () => {
+  if (fcOrder.length === 0) return;
   fcIndex = (fcIndex + 1) % fcOrder.length;
   renderFlashcard();
 });
 
 document.getElementById("fc-prev").addEventListener("click", () => {
+  if (fcOrder.length === 0) return;
   fcIndex = (fcIndex - 1 + fcOrder.length) % fcOrder.length;
   renderFlashcard();
 });
@@ -107,36 +188,81 @@ document.getElementById("fc-shuffle").addEventListener("click", () => {
   renderFlashcard();
 });
 
+fcStillLearningBtn.addEventListener("click", () => {
+  if (fcOrder.length === 0) return;
+  const card = FLASHCARDS[fcOrder[fcIndex]];
+  setFlashcardLearning(card.id, true);
+  renderFlashcard();
+});
+fcGotItBtn.addEventListener("click", () => {
+  if (fcOrder.length === 0) return;
+  const card = FLASHCARDS[fcOrder[fcIndex]];
+  setFlashcardLearning(card.id, false);
+  renderFlashcard();
+});
+
 fcCategorySelect.addEventListener("change", () => setFcOrder(fcCategorySelect.value));
 
 setFcOrder("all");
 
-// ----- Quiz: category selection -----
-const categoryGrid = document.getElementById("category-grid");
-const MIXED_QUIZ_LENGTH = 20;
+// ----- Adventure Map -----
+const stageMapEl = document.getElementById("stage-map");
+const reviewCardEl = document.getElementById("review-card");
+const finalExamCardEl = document.getElementById("final-exam-card");
+const mapView = document.getElementById("map-view");
 
-function buildCategoryGrid() {
-  categoryGrid.innerHTML = "";
-
-  const mixedCard = document.createElement("button");
-  mixedCard.className = "category-card category-card-mixed";
-  mixedCard.innerHTML = `<h3>Mixed (Full Exam Sim)</h3><p>${MIXED_QUIZ_LENGTH} random questions across all domains</p>`;
-  mixedCard.addEventListener("click", () => startQuiz("all"));
-  categoryGrid.appendChild(mixedCard);
-
-  CATEGORIES.forEach((c) => {
-    const count = QUIZ.filter((q) => q.cat === c.id).length;
-    const card = document.createElement("button");
-    card.className = "category-card";
-    card.innerHTML = `<h3>${c.name}</h3><p>${c.weight}% of exam &middot; ${count} questions</p>`;
-    card.addEventListener("click", () => startQuiz(c.id));
-    categoryGrid.appendChild(card);
+function renderStageMap() {
+  stageMapEl.innerHTML = "";
+  STAGE_ORDER.forEach((catId) => {
+    const cat = categoryObj(catId);
+    const unlocked = isStageUnlocked(catId);
+    const cleared = isStageCleared(catId);
+    const best = stageBestPct(catId);
+    const node = document.createElement("button");
+    node.className = "stage-node" + (unlocked ? "" : " locked") + (cleared ? " cleared" : "");
+    node.innerHTML = `
+      <div class="stage-icon">${unlocked ? cat.icon : "🔒"}</div>
+      <div class="stage-name">${cat.name}</div>
+      <div class="stage-meta">${cat.weight}% of exam</div>
+      <div class="stage-status">${
+        cleared ? `✅ Cleared &middot; best ${best}%` : unlocked ? (best ? `Best ${best}% &middot; try again` : "Not started") : "Locked"
+      }</div>
+    `;
+    if (unlocked) node.addEventListener("click", () => startQuiz(catId));
+    stageMapEl.appendChild(node);
   });
+
+  const mCount = mistakeCount();
+  if (mCount > 0) {
+    reviewCardEl.classList.remove("hidden");
+    reviewCardEl.innerHTML = `
+      <div class="review-icon">⭐</div>
+      <div>
+        <div class="review-title">Review Mistakes (${mCount})</div>
+        <div class="review-desc">A focused round of just the questions you've missed so far. Clears from this bank as you get them right.</div>
+      </div>
+    `;
+    reviewCardEl.onclick = () => startQuiz("review");
+  } else {
+    reviewCardEl.classList.add("hidden");
+  }
+
+  const allCleared = allStagesCleared();
+  finalExamCardEl.className = "final-exam-card" + (allCleared ? "" : " locked");
+  finalExamCardEl.innerHTML = `
+    <div class="stage-icon">${allCleared ? "🏆" : "🔒"}</div>
+    <div>
+      <div class="stage-name">Final Exam Simulation</div>
+      <div class="stage-meta">20 random questions across all 7 domains</div>
+      <div class="stage-status">${allCleared ? "Unlocked — go simulate the real thing!" : "Clear all 7 stages above to unlock"}</div>
+    </div>
+  `;
+  if (allCleared) finalExamCardEl.onclick = () => startQuiz("all");
+  else finalExamCardEl.onclick = null;
 }
 
-buildCategoryGrid();
-
 // ----- Quiz: gameplay -----
+const MIXED_QUIZ_LENGTH = 20;
 let quizQuestions = [];
 let quizIndex = 0;
 let quizScore = 0;
@@ -144,8 +270,8 @@ let quizPoints = 0;
 let quizStreak = 0;
 let quizAnswered = false;
 let categoryStats = {};
+let currentQuizMode = null; // catId | "all" | "review"
 
-const quizSetup = document.getElementById("quiz-setup");
 const quizActive = document.getElementById("quiz-active");
 const quizResults = document.getElementById("quiz-results");
 const quizQuestion = document.getElementById("quiz-question");
@@ -172,12 +298,17 @@ function startQuiz(mode) {
   if (mode === "all") {
     const order = shuffledIndices(QUIZ.length).slice(0, MIXED_QUIZ_LENGTH);
     pool = order.map((i) => QUIZ[i]);
+  } else if (mode === "review") {
+    const missed = getMistakeQuestions();
+    const order = shuffledIndices(missed.length);
+    pool = order.map((i) => missed[i]);
   } else {
     const catQuestions = QUIZ.filter((q) => q.cat === mode);
     const order = shuffledIndices(catQuestions.length);
     pool = order.map((i) => catQuestions[i]);
   }
 
+  currentQuizMode = mode;
   quizQuestions = pool;
   quizIndex = 0;
   quizScore = 0;
@@ -186,7 +317,7 @@ function startQuiz(mode) {
   categoryStats = {};
 
   quizTotal.textContent = quizQuestions.length;
-  quizSetup.classList.add("hidden");
+  mapView.classList.add("hidden");
   quizResults.classList.add("hidden");
   quizActive.classList.remove("hidden");
   renderQuizQuestion();
@@ -198,7 +329,7 @@ function renderQuizQuestion() {
   quizPosition.textContent = quizIndex + 1;
   quizScoreEl.textContent = quizScore;
   quizPointsEl.textContent = quizPoints;
-  quizCategoryBadge.textContent = categoryName(item.cat);
+  quizCategoryBadge.textContent = currentQuizMode === "review" ? `⭐ Review · ${categoryName(item.cat)}` : categoryName(item.cat);
   quizQuestion.textContent = item.q;
   quizFeedback.classList.add("hidden");
   quizNextBtn.classList.add("hidden");
@@ -230,6 +361,10 @@ function selectAnswer(selectedIndex) {
   categoryStats[item.cat].total++;
 
   let bonusMsg = "";
+  let leveledUp = false;
+  const xpResult = recordQuizAnswer(item.id, correct);
+  if (xpResult.leveledUp) leveledUp = true;
+
   if (correct) {
     quizScore++;
     quizStreak++;
@@ -238,15 +373,18 @@ function selectAnswer(selectedIndex) {
     if (quizStreak > 0 && quizStreak % 3 === 0) {
       quizPoints += 5;
       bonusMsg = ` 🔥 Streak bonus +5 (${quizStreak} in a row)!`;
+      const bonusResult = addStreakBonusXp(5);
+      if (bonusResult.leveledUp) leveledUp = true;
     }
   } else {
     quizStreak = 0;
   }
 
+  renderPlayerBar();
   quizScoreEl.textContent = quizScore;
   quizPointsEl.textContent = quizPoints;
 
-  quizFeedback.textContent = item.explanation + bonusMsg;
+  quizFeedback.innerHTML = `${item.explanation}${bonusMsg}` + (leveledUp ? `<div class="level-up-flair">🎉 Level up! Now Lv. ${getLevelProgress().level} ${getLevelProgress().title}</div>` : "");
   quizFeedback.classList.remove("hidden");
   quizNextBtn.classList.remove("hidden");
   quizNextBtn.textContent = quizIndex === quizQuestions.length - 1 ? "See Results" : "Next Question →";
@@ -261,33 +399,18 @@ quizNextBtn.addEventListener("click", () => {
   }
 });
 
-// ----- Gamification: ranks & mascots -----
-const RANKS = [
-  { min: 90, name: "Legend" },
-  { min: 75, name: "Expeditioner" },
-  { min: 60, name: "Mountaineer" },
-  { min: 45, name: "Ranger" },
-  { min: 30, name: "Adventurer" },
-  { min: 15, name: "Explorer" },
-  { min: 0, name: "Scout" }
-];
+document.getElementById("quiz-back").addEventListener("click", () => {
+  quizActive.classList.add("hidden");
+  mapView.classList.remove("hidden");
+  renderStageMap();
+});
 
-function getRank(pct) {
-  return RANKS.find((r) => pct >= r.min).name;
-}
-
-const MASCOT_ICONS = {
-  einstein: `<svg viewBox="0 0 100 100" width="72" height="72"><circle cx="50" cy="50" r="42" fill="#f4b400"/><path d="M30 45 Q40 30 50 45 Q60 30 70 45" stroke="#3e2723" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="38" cy="58" r="5" fill="#3e2723"/><circle cx="62" cy="58" r="5" fill="#3e2723"/><path d="M35 72 Q50 82 65 72" stroke="#3e2723" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
-  astro: `<svg viewBox="0 0 100 100" width="72" height="72"><path d="M50 8 L68 55 L50 92 L32 55 Z" fill="#ff6d00"/><circle cx="50" cy="45" r="14" fill="#fff"/><circle cx="50" cy="45" r="8" fill="#1565c0"/><path d="M32 55 L15 70 L28 62 Z" fill="#ffab40"/><path d="M68 55 L85 70 L72 62 Z" fill="#ffab40"/></svg>`,
-  codey: `<svg viewBox="0 0 100 100" width="72" height="72"><circle cx="50" cy="55" r="34" fill="#6d4c41"/><circle cx="26" cy="28" r="12" fill="#6d4c41"/><circle cx="74" cy="28" r="12" fill="#6d4c41"/><circle cx="38" cy="52" r="6" fill="#fff"/><circle cx="62" cy="52" r="6" fill="#fff"/><circle cx="38" cy="52" r="2.5" fill="#212121"/><circle cx="62" cy="52" r="2.5" fill="#212121"/><path d="M40 68 Q50 76 60 68" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
-  cloudy: `<svg viewBox="0 0 100 100" width="72" height="72"><path d="M25 65 Q10 65 10 50 Q10 36 25 36 Q28 20 46 20 Q62 20 66 34 Q82 34 82 52 Q82 65 68 65 Z" fill="#00a1e0"/><circle cx="38" cy="48" r="4" fill="#fff"/><circle cx="58" cy="48" r="4" fill="#fff"/><path d="M40 58 Q50 52 60 58" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`
-};
-
-function getMascot(pct) {
-  if (pct >= 90) return { key: "einstein", name: "Einstein", message: "Einstein is impressed! Your neural pathways are exam-ready." };
-  if (pct >= 70) return { key: "astro", name: "Astro", message: "Astro says you're cleared for launch — just a bit more polish." };
-  if (pct >= 45) return { key: "codey", name: "Codey", message: "Codey sees solid progress — a few more reps and you'll have it." };
-  return { key: "cloudy", name: "Cloudy", message: "Cloudy suggests floating back to the Notes tab before your next attempt." };
+// ----- Gamification: mascot feedback -----
+function getMascotMessage(pct) {
+  if (pct >= 90) return "is seriously impressed — your neural pathways are exam-ready.";
+  if (pct >= 70) return "says you're cleared for launch — just a bit more polish.";
+  if (pct >= 45) return "sees solid progress — a few more reps and you'll have it.";
+  return "suggests looping back to Notes and Flashcards before your next attempt.";
 }
 
 function showResults() {
@@ -295,16 +418,18 @@ function showResults() {
   quizResults.classList.remove("hidden");
 
   const pct = Math.round((quizScore / quizQuestions.length) * 100);
-  const rank = getRank(pct);
-  const mascot = getMascot(pct);
+  const character = getCharacter();
+
+  if (currentQuizMode && currentQuizMode !== "all" && currentQuizMode !== "review") {
+    recordStageResult(currentQuizMode, pct);
+  }
 
   document.getElementById("quiz-final-score").textContent =
-    `${quizScore} / ${quizQuestions.length} correct (${pct}%) — ${quizPoints} XP earned — Rank: ${rank}`;
+    `${quizScore} / ${quizQuestions.length} correct (${pct}%) — ${quizPoints} XP this run`;
 
-  document.getElementById("mascot-card").innerHTML = `
-    <div class="mascot-icon">${MASCOT_ICONS[mascot.key]}</div>
-    <div class="mascot-text"><strong>${mascot.name}:</strong> ${mascot.message}</div>
-  `;
+  document.getElementById("mascot-card").innerHTML = character
+    ? `<div class="mascot-icon">${character.icon}</div><div class="mascot-text"><strong>${character.name}:</strong> ${character.name} ${getMascotMessage(pct)}</div>`
+    : "";
 
   const breakdown = document.getElementById("category-breakdown");
   breakdown.innerHTML = "";
@@ -313,7 +438,7 @@ function showResults() {
     .forEach((catId) => {
       const stat = categoryStats[catId];
       const catPct = Math.round((stat.correct / stat.total) * 100);
-      const cat = CATEGORIES.find((c) => c.id === catId);
+      const cat = categoryObj(catId);
       let level = "bar-good";
       if (catPct < 60) level = "bar-bad";
       else if (catPct < 80) level = "bar-mid";
@@ -329,15 +454,56 @@ function showResults() {
       `;
       breakdown.appendChild(row);
     });
+
+  renderPlayerBar();
 }
 
 document.getElementById("quiz-restart").addEventListener("click", () => {
-  const currentCats = Object.keys(categoryStats);
-  const wasSingleCategory = currentCats.length === 1 && quizQuestions.every((q) => q.cat === currentCats[0]);
-  startQuiz(wasSingleCategory ? currentCats[0] : "all");
+  startQuiz(currentQuizMode);
 });
 
 document.getElementById("quiz-change-category").addEventListener("click", () => {
   quizResults.classList.add("hidden");
-  quizSetup.classList.remove("hidden");
+  mapView.classList.remove("hidden");
+  renderStageMap();
 });
+
+// ----- Roadmap -----
+function renderRoadmap() {
+  const list = document.getElementById("roadmap-list");
+  list.innerHTML = "";
+  ROADMAP.forEach((phase) => {
+    const row = document.createElement("div");
+    row.className = "roadmap-phase";
+    row.innerHTML = `
+      <div class="roadmap-phase-header">
+        <span class="roadmap-phase-num">Phase ${phase.phase}</span>
+        <h3>${phase.title}</h3>
+      </div>
+      <p class="roadmap-summary">${phase.summary}</p>
+      <ul class="roadmap-items">${phase.items.map((it) => `<li>${it}</li>`).join("")}</ul>
+      <button class="btn btn-outline roadmap-jump" data-jump="${phase.tab}">Go to ${phase.tab} &rarr;</button>
+    `;
+    list.appendChild(row);
+  });
+  list.querySelectorAll("[data-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.jump.toLowerCase();
+      if (target === "adventure" || target === "notes" || target === "flashcards" || target === "roadmap") {
+        switchTab(target);
+      }
+    });
+  });
+}
+
+// ----- Init -----
+renderPlayerBar();
+renderStageMap();
+renderRoadmap();
+maybeShowCharacterModal();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+  });
+}

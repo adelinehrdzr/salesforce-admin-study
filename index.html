@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Salesforce Admin Certification Study Guide</title>
+<meta name="description" content="A gamified ADM-201 study companion: notes, flashcards, an adaptive quiz adventure map, and a step-by-step exam roadmap.">
+<meta name="theme-color" content="#0f1117">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%81%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230f1117'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle'%3E%E2%98%81%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,19 +17,64 @@
   <div class="container nav-content">
     <a href="#" class="logo">SF Admin<span>.</span>Study</a>
     <div class="tabs">
-      <button class="tab-btn active" data-tab="notes">Notes</button>
+      <button class="tab-btn active" data-tab="adventure">Adventure</button>
+      <button class="tab-btn" data-tab="notes">Notes</button>
       <button class="tab-btn" data-tab="flashcards">Flashcards</button>
-      <button class="tab-btn" data-tab="quiz">Quiz</button>
+      <button class="tab-btn" data-tab="roadmap">Roadmap</button>
+    </div>
+  </div>
+  <div class="container player-bar" id="player-bar">
+    <button class="player-avatar" id="player-avatar-btn" title="Change companion"></button>
+    <div class="player-info">
+      <div class="player-level-row">
+        <span id="player-level-title">Lv. 1 Scout</span>
+        <span class="player-streak">🔥 <span id="player-streak">0</span></span>
+      </div>
+      <div class="xp-bar"><div class="xp-fill" id="player-xp-fill" style="width:0%"></div></div>
     </div>
   </div>
 </header>
 
 <main class="container main-content">
 
+  <!-- ADVENTURE TAB -->
+  <section id="adventure" class="tab-panel active">
+
+    <div id="map-view">
+      <h1>Your Exam Adventure</h1>
+      <p class="intro">Clear each domain stage (70%+ on its quiz) to unlock the next. Everything you miss goes into your Review Mistakes bank below.</p>
+      <div id="stage-map" class="stage-map"></div>
+      <div id="review-card" class="review-card hidden"></div>
+      <div id="final-exam-card" class="final-exam-card"></div>
+    </div>
+
+    <div id="quiz-active" class="hidden">
+      <button class="back-link" id="quiz-back">&larr; Back to map</button>
+      <p class="quiz-progress"><span id="quiz-position">1</span> / <span id="quiz-total"></span> &middot; Score: <span id="quiz-score">0</span> &middot; XP this run: <span id="quiz-points">0</span></p>
+      <div id="quiz-category-badge" class="quiz-category-badge"></div>
+      <h3 id="quiz-question"></h3>
+      <div id="quiz-options" class="quiz-options"></div>
+      <div id="quiz-feedback" class="quiz-feedback hidden"></div>
+      <button id="quiz-next" class="btn btn-primary hidden">Next Question &rarr;</button>
+    </div>
+
+    <div id="quiz-results" class="hidden">
+      <h2>Stage Complete</h2>
+      <div id="mascot-card" class="mascot-card"></div>
+      <p id="quiz-final-score" class="quiz-final-score"></p>
+      <h3 class="breakdown-title">Score by Category</h3>
+      <div id="category-breakdown" class="category-breakdown"></div>
+      <div class="quiz-results-actions">
+        <button id="quiz-restart" class="btn btn-primary">Try Again</button>
+        <button id="quiz-change-category" class="btn btn-outline">Back to Map</button>
+      </div>
+    </div>
+  </section>
+
   <!-- NOTES TAB -->
-  <section id="notes" class="tab-panel active">
+  <section id="notes" class="tab-panel">
     <h1>Salesforce Administrator Exam &mdash; Study Notes</h1>
-    <p class="intro">Cheat sheet organized by exam guide domain. Click a topic to expand it.</p>
+    <p class="intro">Cheat sheet organized by exam guide domain. Click a topic to expand it — reading a topic for the first time earns a small XP bonus.</p>
     <div id="notes-list" class="accordion"></div>
   </section>
 
@@ -48,6 +98,10 @@
         </div>
       </div>
     </div>
+    <div class="fc-learning-row">
+      <button id="fc-still-learning" class="btn btn-outline">😅 Still learning</button>
+      <button id="fc-got-it" class="btn btn-outline">😎 Got it</button>
+    </div>
     <div class="fc-controls">
       <button id="fc-prev" class="btn btn-outline">&larr; Prev</button>
       <button id="fc-shuffle" class="btn btn-outline">Shuffle</button>
@@ -55,38 +109,23 @@
     </div>
   </section>
 
-  <!-- QUIZ TAB -->
-  <section id="quiz" class="tab-panel">
-    <h1>Practice Quiz</h1>
-
-    <div id="quiz-setup">
-      <p class="intro">Every attempt pulls a fresh random set from a 70-question bank &mdash; pick Mixed for a full-exam simulation, or drill one domain at a time.</p>
-      <div id="category-grid" class="category-grid"></div>
-    </div>
-
-    <div id="quiz-active" class="hidden">
-      <p class="quiz-progress"><span id="quiz-position">1</span> / <span id="quiz-total"></span> &middot; Score: <span id="quiz-score">0</span> &middot; XP: <span id="quiz-points">0</span></p>
-      <div id="quiz-category-badge" class="quiz-category-badge"></div>
-      <h3 id="quiz-question"></h3>
-      <div id="quiz-options" class="quiz-options"></div>
-      <div id="quiz-feedback" class="quiz-feedback hidden"></div>
-      <button id="quiz-next" class="btn btn-primary hidden">Next Question &rarr;</button>
-    </div>
-
-    <div id="quiz-results" class="hidden">
-      <h2>Quiz Complete</h2>
-      <div id="mascot-card" class="mascot-card"></div>
-      <p id="quiz-final-score" class="quiz-final-score"></p>
-      <h3 class="breakdown-title">Score by Category</h3>
-      <div id="category-breakdown" class="category-breakdown"></div>
-      <div class="quiz-results-actions">
-        <button id="quiz-restart" class="btn btn-primary">Try Again</button>
-        <button id="quiz-change-category" class="btn btn-outline">Choose Different Category</button>
-      </div>
-    </div>
+  <!-- ROADMAP TAB -->
+  <section id="roadmap" class="tab-panel">
+    <h1>Your Step-by-Step Plan to Pass in 2026</h1>
+    <p class="intro">A suggested path through this app, phase by phase. Exam logistics are typical/current at time of writing — confirm exact numbers on the official Trailhead exam guide before you register.</p>
+    <div id="roadmap-list" class="roadmap-list"></div>
   </section>
 
 </main>
+
+<!-- Character selection modal -->
+<div id="character-modal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <h2>Choose Your Companion</h2>
+    <p class="intro">They'll level up alongside you through every stage of the Adventure Map.</p>
+    <div id="character-grid" class="character-grid"></div>
+  </div>
+</div>
 
 <footer class="footer">
   <div class="container">
@@ -95,6 +134,7 @@
 </footer>
 
 <script src="data.js"></script>
+<script src="state.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
