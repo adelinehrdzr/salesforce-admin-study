@@ -271,6 +271,7 @@ let quizStreak = 0;
 let quizAnswered = false;
 let categoryStats = {};
 let currentQuizMode = null; // catId | "all" | "review"
+let currentOptionOrder = []; // display index -> original option index, reshuffled per question
 
 const quizActive = document.getElementById("quiz-active");
 const quizResults = document.getElementById("quiz-results");
@@ -335,11 +336,14 @@ function renderQuizQuestion() {
   quizNextBtn.classList.add("hidden");
   quizOptions.innerHTML = "";
 
-  item.options.forEach((optionText, i) => {
+  // Shuffle displayed option order each time so the correct answer isn't
+  // predictably in the same position (the source data skews toward index 0).
+  currentOptionOrder = shuffledIndices(item.options.length);
+  currentOptionOrder.forEach((origIdx, displayIdx) => {
     const btn = document.createElement("button");
     btn.className = "quiz-option";
-    btn.textContent = optionText;
-    btn.addEventListener("click", () => selectAnswer(i, btn));
+    btn.textContent = item.options[origIdx];
+    btn.addEventListener("click", () => selectAnswer(displayIdx, btn));
     quizOptions.appendChild(btn);
   });
 }
@@ -349,11 +353,12 @@ function selectAnswer(selectedIndex) {
   quizAnswered = true;
   const item = quizQuestions[quizIndex];
   const optionButtons = quizOptions.querySelectorAll(".quiz-option");
-  const correct = selectedIndex === item.answer;
+  const correctDisplayIndex = currentOptionOrder.indexOf(item.answer);
+  const correct = selectedIndex === correctDisplayIndex;
 
   optionButtons.forEach((btn, i) => {
     btn.disabled = true;
-    if (i === item.answer) btn.classList.add("correct");
+    if (i === correctDisplayIndex) btn.classList.add("correct");
     else if (i === selectedIndex) btn.classList.add("incorrect");
   });
 
